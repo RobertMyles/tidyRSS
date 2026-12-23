@@ -116,10 +116,16 @@ cleanFun <- function(htmlString) {
 safe_join <- safely(full_join)
 
 safe_check_comment <- function(x) {
-  if (is.na(x)) {
+  if (is.list(x)) {
+    if (length(x) != 1L) {
+      return(FALSE)
+    }
+    x <- x[[1L]]
+  }
+  if (length(x) != 1L || is.na(x)) {
     return(FALSE)
   }
-  x == "[ comment ]"
+  identical(as.character(x), "[ comment ]")
 }
 
 # From https://github.com/RobertMyles/tidyRSS/issues/69

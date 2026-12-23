@@ -48,8 +48,8 @@ rss_parse <- function(response, list, clean_tags, parse_dates) {
   entries <- tibble(
     item_title = map(res_entry, "title", .default = def) %>% unlist(),
     item_link = map(res_entry, "link", .default = def) %>% unlist(),
-    item_description = map(res_entry, "description", .default = def) %>%
-      replace_null() %>% discard(safe_check_comment) %>% unlist(),
+    item_description = xml_find_first(res_entry_xml, "./*[name()='description']") %>%
+      xml_text(),
     item_pub_date = map(res_entry, "pubDate", .default = def) %>% unlist(),
     item_guid = map(res_entry, "guid", .default = def) %>% unlist(),
     item_author = map(res_entry, "author", .default = def),

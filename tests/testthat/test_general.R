@@ -186,3 +186,55 @@ test_that("delist works as it should", {
 test_that("RSS feed without item description #61", {
   expect_error(rss_parse("ws_catalog.rss.xml", list = FALSE, parse_dates = TRUE, clean_tags = TRUE), NA)
 })
+
+test_that("RSS item description with mixed CDATA, comments, and empty nodes #80", {
+  rss_xml <- paste0(
+    '<rss version="2.0"><channel>',
+    "<title>Test Feed</title>",
+    "<link>https://example.com/</link>",
+    "<description>Channel description</description>",
+    "<item>",
+    "<title>Mixed text and CDATA</title>",
+    "<link>https://example.com/1</link>",
+    "<description>Summary text\n",
+    "<![CDATA[<p>Details here</p>]]>\n",
+    "</description>",
+    "</item>",
+    "<item>",
+    "<title>Comment and text</title>",
+    "<link>https://example.com/2</link>",
+    "<description><!-- comment -->Actual description</description>",
+    "</item>",
+    "<item>",
+    "<title>Comment only</title>",
+    "<link>https://example.com/3</link>",
+    "<description><!-- only comment --></description>",
+    "</item>",
+    "<item>",
+    "<title>Empty description</title>",
+    "<link>https://example.com/4</link>",
+    "<description/>",
+    "</item>",
+    "<item>",
+    "<title>Missing description</title>",
+    "<link>https://example.com/5</link>",
+    "</item>",
+    "</channel></rss>"
+  )
+  result <- rss_parse(rss_xml, list = FALSE, clean_tags = TRUE, parse_dates = FALSE)
+  expect_s3_class(result, "tbl_df")
+  expect_equal(nrow(result), 5)
+  expect_equal(
+    result$item_description,
+    c("Summary textDetails here", "Actual description", NA_character_, NA_character_, NA_character_)
+  )
+})
+
+test_that("safe_check_comment handles non-scalar inputs without error #80", {
+  expect_false(safe_check_comment(NA_character_))
+  expect_false(safe_check_comment(list()))
+  expect_false(safe_check_comment(list("a", "b", "c")))
+  expect_false(safe_check_comment(c("a", "b")))
+  expect_true(safe_check_comment("[ comment ]"))
+  expect_true(safe_check_comment(list("[ comment ]")))
+})
